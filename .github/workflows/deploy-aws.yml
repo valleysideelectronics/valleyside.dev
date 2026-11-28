@@ -62,7 +62,7 @@ jobs:
           # Pass 1: fonts, photos and PNGs (30 days).
           aws s3 sync _site "$S3" --only-show-errors \
             --exclude "*.html" --exclude "*.css" --exclude "*.webmanifest" \
-            --exclude "*.svg" --exclude "*.ico" \
+            --exclude "*.svg" --exclude "*.ico" --exclude "*.txt" \
             --cache-control "public, max-age=2592000"
           # Pass 2: small assets that can change in place: 1 day, explicit content types.
           aws s3 sync _site "$S3" --only-show-errors --exclude "*" --include "*.css" \
@@ -74,6 +74,9 @@ jobs:
           aws s3 sync _site "$S3" --only-show-errors --exclude "*" --include "*.ico" \
             --content-type "image/vnd.microsoft.icon" \
             --cache-control "public, max-age=86400"
+          aws s3 sync _site "$S3" --only-show-errors --exclude "*" --include "*.txt" \
+            --content-type "text/plain; charset=utf-8" \
+            --cache-control "public, max-age=86400"
           aws s3 sync _site "$S3" --only-show-errors --exclude "*" --include "*.webmanifest" \
             --content-type "application/manifest+json; charset=utf-8" \
             --cache-control "public, max-age=86400"
@@ -83,10 +86,12 @@ jobs:
             --cache-control "no-cache"
           # Pass 4: delete anything in the bucket that is no longer in the site.
           # (Filtered syncs above don't delete, so do it explicitly.)
+          # a/ is skipped: unlisted client agreements live only in the bucket (never in this
+          # public repo) and are published with infra/publish-agreement.py.
           (cd _site && find . -type f | sed 's|^\./||' | sort) > local.txt
           aws s3api list-objects-v2 --bucket "$BUCKET" --query 'Contents[].Key' --output json \
             | jq -r '.[]?' | sort > remote.txt
-          comm -13 local.txt remote.txt | while IFS= read -r key; do
+          comm -13 local.txt remote.txt | { grep -v '^a/' || true; } | while IFS= read -r key; do
             [ -n "$key" ] && aws s3 rm --only-show-errors "${S3}/${key}"
           done
 
