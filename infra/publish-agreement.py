@@ -41,6 +41,7 @@ def clean(html):
     end = html.index('<div class="sheet">')
     html = html[:start] + html[end:]
     html = re.sub(r'<!--.*?-->\n?', '', html, flags=re.S)
+    html = re.sub(r'<style>.*?</style>', lambda m: re.sub(r'/\*.*?\*/', '', m.group(0), flags=re.S), html, flags=re.S)
     html = re.sub(r'\s*\(DRAFT\)', '', html)
     html = html.replace('<b>Draft · November 2026</b>', '<b>November 2026</b>')
     html = re.sub(r'>Draft rev (\d+)', r'>Rev \1', html)
@@ -49,6 +50,8 @@ def clean(html):
     for bad in ('Notes for Austin', 'draft', 'build.py', '.yaml'):
         if bad.lower() in text.lower():
             sys.exit(f'web copy still contains {bad!r}')
+    if 'notes for austin' in html.lower():
+        sys.exit('page source still contains "Notes for Austin"')
     if 'noindex' not in html:
         sys.exit('noindex meta missing')
     return html
