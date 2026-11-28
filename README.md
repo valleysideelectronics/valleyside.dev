@@ -1,6 +1,6 @@
 # valleyside.dev
 
-The website of Valleyside Electronics LLC, served at https://valleyside.dev (GitHub Pages today; moving to AWS S3 + CloudFront, see "Deploying").
+The website of Valleyside Electronics LLC, served at https://valleyside.dev (moving from GitHub Pages to AWS S3 + CloudFront; see "Deploying").
 
 The Lake Cumberland privacy policy and terms are generated from the app repo (`lake-cumberland/docs`) with `python build.py`; edit them there, not here.
 
@@ -10,5 +10,29 @@ The Lake Cumberland privacy policy and terms are generated from the app repo (`l
 - `og-image.png` (1200×630) is the social preview image: the lockup on an ink panel beside the owner's valley photo.
 - `img/` holds web-size copies of the owner's own photos (approved set only, from the brand kit's `imagery/`). Colors and type follow the kit's `code/tokens.css`; headings ask for Archivo first, which is not self-hosted yet, so they render in Inter.
 - `drafts/` holds unpublished pages and is in `.gitignore`. Nothing public links to it.
+
+## Deploying
+
+The site moves from GitHub Pages to AWS: a private S3 bucket behind CloudFront in the Valleyside member account
+`valleyside-web` (CLI profile `valleyside-web`, us-east-1). Everything is in `infra/site.yaml` (stack
+`valleyside-dev-site`); `infra/deploy.ps1` has the one-time steps and `infra/test-site.sh` checks every page.
+
+- **Normal deploys:** merge to `main`. `.github/workflows/deploy-aws.yml` signs in to AWS with GitHub OIDC (role
+  `valleyside-dev-github-deploy`, `main` only, write access to this one bucket and one distribution, nothing else), syncs
+  the tracked files to S3 and invalidates CloudFront. Repo variables: `AWS_DEPLOY_ROLE_ARN`, `AWS_SITE_BUCKET`,
+  `AWS_CF_DISTRIBUTION_ID`.
+- **No visitor logs:** S3 server access logging and CloudFront logging are off on purpose, because `privacy/` says we keep
+  none. Don't turn them on without changing that page first.
+- **DNS** stays at Namecheap BasicDNS (email forwarding needs it). Only the apex and `www` records point at CloudFront.
+  Never touch the nameservers, the MX/SPF records or the `demo` CNAME (demo.valleyside.dev stays on GitHub Pages).
+  The two `_….acm-validations.aws` CNAMEs stay forever so ACM can renew the certificate.
+- **Certificate gotcha:** while `www` is a CNAME to `*.github.io`, ACM can't issue for it (GitHub's CAA records exclude
+  Amazon: `CAA_ERROR`). Point `www` at `valleyside.dev.` first; GitHub's own certificate already covers `www`.
+- **Rollback to GitHub Pages:** at Namecheap, set the apex back to the four A records `185.199.108.153`,
+  `185.199.109.153`, `185.199.110.153`, `185.199.111.153` (remove the ALIAS) and `www` back to a CNAME for
+  `valleysideelectronics.github.io.`. Keep the `CNAME` file and GitHub Pages settings until AWS has run cleanly for a while.
+  A bad deploy on AWS can also be undone by restoring the previous object versions (the bucket is versioned; old versions
+  are kept 90 days) and invalidating `/*`.
+- **Cost:** a $5/month AWS budget emails the business address at 80% actual and 100% forecast.
 
 © 2026 Valleyside Electronics LLC. All rights reserved.

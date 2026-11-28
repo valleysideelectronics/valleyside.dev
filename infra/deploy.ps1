@@ -70,11 +70,15 @@ switch ($Step) {
     aws sts get-caller-identity --profile $AwsProfile --query 'Account' --output text | ForEach-Object { Write-Host "Profile $AwsProfile works: account ...$($_.Substring($_.Length-4))" }
   }
   'cert' {
-    $arn = aws acm list-certificates --profile $AwsProfile --region $Region --includes keyTypes=RSA_2048 `
+    # Reuse a pending or issued cert; a FAILED one can't be retried, so a new request is made.
+    # CAA: www must NOT be a CNAME to *.github.io when requesting (GitHub's CAA excludes Amazon -> CAA_ERROR).
+    $ErrorActionPreference = 'Continue'   # PS 5.1 turns any aws stderr line into a terminating error
+    $arn = aws acm list-certificates --profile $AwsProfile --region $Region --certificate-statuses PENDING_VALIDATION ISSUED `
       --query "CertificateSummaryList[?DomainName=='valleyside.dev'].CertificateArn | [0]" --output text
     if (-not $arn -or $arn -eq 'None') {
       $arn = aws acm request-certificate --domain-name valleyside.dev --subject-alternative-names www.valleyside.dev `
-        --validation-method DNS --idempotency-token valleysidedev1 --profile $AwsProfile --region $Region --query CertificateArn --output text
+        --validation-method DNS --idempotency-token "vsd$(Get-Date -Format yyyyMMddHHmm)" --profile $AwsProfile --region $Region --query CertificateArn --output text
+      if ($LASTEXITCODE -ne 0 -or -not $arn) { throw 'request-certificate failed' }
       Start-Sleep -Seconds 15   # validation records take a few seconds to appear
     }
     Set-Content -Path $CertArnFile -Value $arn -Encoding ascii

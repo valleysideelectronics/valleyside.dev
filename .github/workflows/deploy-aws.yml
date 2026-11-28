@@ -71,10 +71,10 @@ jobs:
             --content-type "image/svg+xml" \
             --cache-control "public, max-age=86400"
           aws s3 sync _site "$S3" --exclude "*" --include "*.ico" \
-            --content-type "image/x-icon" \
+            --content-type "image/vnd.microsoft.icon" \
             --cache-control "public, max-age=86400"
           aws s3 sync _site "$S3" --exclude "*" --include "*.webmanifest" \
-            --content-type "application/manifest+json" \
+            --content-type "application/manifest+json; charset=utf-8" \
             --cache-control "public, max-age=86400"
           # Pass 3: HTML always revalidates.
           aws s3 sync _site "$S3" --exclude "*" --include "*.html" \
