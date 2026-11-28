@@ -41,8 +41,7 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
 <title>{title}</title>
 <meta name="description" content="{description}">
 <link rel="canonical" href="https://valleyside.dev{path}">
-<meta name="theme-color" content="#0E4C5B" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0A3A46" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#141A19">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Valleyside Electronics LLC">
 <meta property="og:title" content="{title}">
@@ -56,9 +55,10 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
 <meta name="twitter:title" content="{title}">
 <meta name="twitter:description" content="{description}">
 <meta name="twitter:image" content="https://valleyside.dev/og-image.png">
-<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
 <link rel="preload" href="/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
 </head>
@@ -67,8 +67,7 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
 <header class="site-header">
   <div class="container header-inner">
     <a class="brand" href="/">
-      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="#F4FBFC"/><path d="M9.05 12.5q3.475-2.8 6.95 0t6.95 0L16 25.4z" fill="#56A7B8"/><path d="M6.2 7.2 16 25.4l9.8-18.2" fill="none" stroke="#0E4C5B" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <span>Valleyside</span>
+      <img class="brand-lockup" src="/brand/valleyside-horizontal-reverse.svg" width="208" height="58" alt="Valleyside Electronics">
     </a>
     <nav class="nav-desktop" aria-label="Main">
       <a href="/#services">Services</a>
@@ -137,8 +136,7 @@ PAGE_TEMPLATE = """<!DOCTYPE html>
     <div class="footer-top">
       <div class="footer-brand">
         <a class="brand" href="/">
-          <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="#0E4C5B"/><path d="M9.05 12.5q3.475-2.8 6.95 0t6.95 0L16 25.4z" fill="#9ED8E3"/><path d="M6.2 7.2 16 25.4l9.8-18.2" fill="none" stroke="#FFFFFF" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <span>Valleyside</span>
+          <picture><source srcset="/brand/valleyside-horizontal-reverse.svg" media="(prefers-color-scheme: dark)"><img class="brand-lockup" src="/brand/valleyside-horizontal.svg" width="208" height="58" alt="Valleyside Electronics"></picture>
         </a>
         <p>Custom software, websites and apps from Russell Springs, Kentucky, for southern Kentucky and clients anywhere.</p>
       </div>
