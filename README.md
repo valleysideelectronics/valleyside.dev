@@ -1,6 +1,6 @@
 # valleyside.dev
 
-The website of Valleyside Electronics LLC, served by GitHub Pages at https://valleyside.dev.
+The website of Valleyside Electronics LLC, served at https://valleyside.dev (GitHub Pages today; moving to AWS S3 + CloudFront, see "Deploying").
 
 The Lake Cumberland privacy policy and terms are generated from the app repo (`lake-cumberland/docs`) with `python build.py`; edit them there, not here.
 

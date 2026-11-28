@@ -1,0 +1,96 @@
+name: Deploy to AWS (S3 + CloudFront)
+
+# Publishes the site to S3 and invalidates CloudFront. Needs repo variables
+# AWS_DEPLOY_ROLE_ARN, AWS_SITE_BUCKET and AWS_CF_DISTRIBUTION_ID (see README.md).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy-aws
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: us-east-1
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The site is plain static files committed to the repo, and GitHub Pages serves
+      # them as-is. build.py is NOT run here: it reads the Lake Cumberland app repo
+      # (a sibling folder CI doesn't have) and only regenerates the committed
+      # lake-cumberland/privacy and terms pages. So "build" = assemble what Pages serves.
+      - name: Assemble site
+        run: |
+          set -euo pipefail
+          mkdir _site
+          git ls-files -z \
+            | grep -zv -E '^(infra/|\.github/|drafts/|README\.md$|build\.py$|CNAME$|\.nojekyll$|\.gitignore$|\.gitattributes$)' \
+            | xargs -0 cp --parents -t _site
+          test -f _site/index.html
+          test -f _site/privacy/index.html
+          find _site -type f | wc -l
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Sync to S3
+        env:
+          BUCKET: ${{ vars.AWS_SITE_BUCKET }}
+        run: |
+          set -euo pipefail
+          S3="s3://${BUCKET}"
+          # No file names carry a content hash, so nothing is "immutable": fonts and
+          # photos get 30 days, css/svg/ico/manifest get 1 day, HTML always revalidates
+          # (and the CloudFront invalidation below refreshes the edge).
+          # Pass 1: fonts, photos and PNGs (30 days).
+          aws s3 sync _site "$S3" \
+            --exclude "*.html" --exclude "*.css" --exclude "*.webmanifest" \
+            --exclude "*.svg" --exclude "*.ico" \
+            --cache-control "public, max-age=2592000"
+          # Pass 2: small assets that can change in place: 1 day, explicit content types.
+          aws s3 sync _site "$S3" --exclude "*" --include "*.css" \
+            --content-type "text/css; charset=utf-8" \
+            --cache-control "public, max-age=86400"
+          aws s3 sync _site "$S3" --exclude "*" --include "*.svg" \
+            --content-type "image/svg+xml" \
+            --cache-control "public, max-age=86400"
+          aws s3 sync _site "$S3" --exclude "*" --include "*.ico" \
+            --content-type "image/x-icon" \
+            --cache-control "public, max-age=86400"
+          aws s3 sync _site "$S3" --exclude "*" --include "*.webmanifest" \
+            --content-type "application/manifest+json" \
+            --cache-control "public, max-age=86400"
+          # Pass 3: HTML always revalidates.
+          aws s3 sync _site "$S3" --exclude "*" --include "*.html" \
+            --content-type "text/html; charset=utf-8" \
+            --cache-control "no-cache"
+          # Pass 4: delete anything in the bucket that is no longer in the site.
+          # (Filtered syncs above don't delete, so do it explicitly.)
+          (cd _site && find . -type f | sed 's|^\./||' | sort) > local.txt
+          aws s3api list-objects-v2 --bucket "$BUCKET" --query 'Contents[].Key' --output json \
+            | jq -r '.[]?' | sort > remote.txt
+          comm -13 local.txt remote.txt | while IFS= read -r key; do
+            [ -n "$key" ] && aws s3 rm "${S3}/${key}"
+          done
+
+      - name: Invalidate CloudFront
+        env:
+          DIST_ID: ${{ vars.AWS_CF_DISTRIBUTION_ID }}
+        run: |
+          aws cloudfront create-invalidation --distribution-id "$DIST_ID" --paths "/*"
