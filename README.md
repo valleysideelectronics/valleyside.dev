@@ -6,7 +6,7 @@ The Lake Cumberland privacy policy and terms are generated from the app repo (`l
 
 - Plain static HTML with one shared `style.css`. No JavaScript is needed for content, and the site makes no third-party requests (no analytics, cookies or CDNs).
 - `fonts/InterVariable.woff2` is Inter 4.1 (https://github.com/rsms/inter), SIL Open Font License 1.1; see `fonts/Inter-LICENSE.txt`.
-- Brand: the Holler Moonrise mark from the Valleyside brand kit (2026-11-27). `brand/` holds the horizontal lockups used in the header and footer and `email-logo.png` (the email-signature logo, 440×96). The favicon set (`favicon.ico`, `favicon.svg`, `apple-touch-icon.png`, `android-chrome-*.png`, `site.webmanifest`) comes from the kit unchanged; `favicon-32.png` stays for old links. `logo.png` is the mark on an ink tile (used in the structured data).
+- Brand: the Holler Moonrise mark from the Valleyside brand kit (2026-11-27). `brand/` holds the horizontal lockups used in the header and footer `email-logo.png` (the email-signature logo, 440×96) and `email-logo-reverse.png` (480×93, the light-on-dark header logo the branded client emails load from this URL; source: the brand kit's `email/assets/`). The favicon set (`favicon.ico`, `favicon.svg`, `apple-touch-icon.png`, `android-chrome-*.png`, `site.webmanifest`) comes from the kit unchanged; `favicon-32.png` stays for old links. `logo.png` is the mark on an ink tile (used in the structured data).
 - `og-image.png` (1200×630) is the social preview image: the lockup on an ink panel beside the owner's valley photo.
 - `img/` holds web-size copies of the owner's own photos (approved set only, from the brand kit's `imagery/`). Colors and type follow the kit's `code/tokens.css`; headings ask for Archivo first, which is not self-hosted yet, so they render in Inter.
 - `drafts/` holds unpublished pages and is in `.gitignore`. Nothing public links to it.
@@ -19,8 +19,9 @@ The site moves from GitHub Pages to AWS: a private S3 bucket behind CloudFront i
 
 - **Normal deploys:** merge to `main`. `.github/workflows/deploy-aws.yml` signs in to AWS with GitHub OIDC (role
   `valleyside-dev-github-deploy`, `main` only, write access to this one bucket and one distribution, nothing else), syncs
-  the tracked files to S3 and invalidates CloudFront. Repo variables: `AWS_DEPLOY_ROLE_ARN`, `AWS_SITE_BUCKET`,
-  `AWS_CF_DISTRIBUTION_ID`.
+  the tracked files to S3 and invalidates CloudFront. Repo secret `AWS_DEPLOY_ROLE_ARN` (a secret so the account id is
+  masked in the public logs); repo variables `AWS_SITE_BUCKET`, `AWS_CF_DISTRIBUTION_ID`. The role trusts GitHub's
+  immutable OIDC subject for this repo (`repo:owner@id/repo@id:ref:refs/heads/main`), not the plain repo name.
 - **No visitor logs:** S3 server access logging and CloudFront logging are off on purpose, because `privacy/` says we keep
   none. Don't turn them on without changing that page first.
 - **DNS** stays at Namecheap BasicDNS (email forwarding needs it). Only the apex and `www` records point at CloudFront.
