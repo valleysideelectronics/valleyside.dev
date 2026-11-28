@@ -11,8 +11,9 @@ ok()  { printf 'PASS %s\n' "$*"; }
 bad() { printf 'FAIL %s\n' "$*"; fail=$((fail+1)); }
 
 if [ "$MODE" = "--aliases" ]; then
-  IP="$(getent hosts "$CF" 2>/dev/null | awk '{print $1; exit}')"
-  [ -z "$IP" ] && IP="$(nslookup "$CF" 2>/dev/null | awk '/^Address/ {a=$2} END {print a}')"
+  # IPv4 only: an IPv6 address would need [brackets] in --resolve, and not every network has IPv6.
+  IP="$(getent ahostsv4 "$CF" 2>/dev/null | awk '{print $1; exit}')"
+  [ -z "$IP" ] && IP="$(nslookup -type=A "$CF" 2>/dev/null | grep -Eo '([0-9]{1,3}\.){3}[0-9]{1,3}' | tail -1)"
   HOST="valleyside.dev"; RES=(--resolve "valleyside.dev:443:$IP" --resolve "www.valleyside.dev:443:$IP" --resolve "valleyside.dev:80:$IP")
 else
   HOST="$CF"; RES=()
