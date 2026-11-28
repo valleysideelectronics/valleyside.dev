@@ -109,7 +109,8 @@ switch ($Step) {
       foreach ($f in $files) {
         $ext = [IO.Path]::GetExtension($f).ToLower()
         $ct = $types[$ext]; if (-not $ct) { throw "No content type for $f" }
-        $cc = if ($ext -eq '.html') { 'public, max-age=0, must-revalidate' } else { 'public, max-age=86400' }
+        # Same Cache-Control as the workflow: HTML revalidates, css/svg/ico/manifest 1 day, everything else 30 days.
+        $cc = if ($ext -eq '.html') { 'no-cache' } elseif ($ext -in '.css','.svg','.ico','.webmanifest') { 'public, max-age=86400' } else { 'public, max-age=2592000' }
         aws s3 cp $f "s3://$bucket/$f" --content-type $ct --cache-control $cc --profile $AwsProfile --region $Region --only-show-errors
       }
       Write-Host "Uploaded $($files.Count) files to $bucket"

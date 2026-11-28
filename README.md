@@ -30,7 +30,10 @@ The site moves from GitHub Pages to AWS: a private S3 bucket behind CloudFront i
   Amazon: `CAA_ERROR`). Point `www` at `valleyside.dev.` first; GitHub's own certificate already covers `www`.
 - **Rollback to GitHub Pages:** at Namecheap, set the apex back to the four A records `185.199.108.153`,
   `185.199.109.153`, `185.199.110.153`, `185.199.111.153` (remove the ALIAS) and `www` back to a CNAME for
-  `valleysideelectronics.github.io.`. Keep the `CNAME` file and GitHub Pages settings until AWS has run cleanly for a while.
+  `valleysideelectronics.github.io.`, and revert the "Hosting" paragraph in `privacy/index.html` to the GitHub Pages
+  wording (it says AWS now). Keep the `CNAME` file and GitHub Pages settings until AWS has run cleanly for a while.
+  GitHub's Let's Encrypt certificate for valleyside.dev expires 2027-02-25 and GitHub can't renew it while DNS points at
+  AWS, so a rollback after that date means an HTTPS gap until GitHub issues a new one (usually under an hour).
   A bad deploy on AWS can also be undone by restoring the previous object versions (the bucket is versioned; old versions
   are kept 90 days) and invalidating `/*`.
 - **Cost:** a $5/month AWS budget emails the business address at 80% actual and 100% forecast.

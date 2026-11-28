@@ -148,7 +148,8 @@ Resources:
           var last = uri.substring(uri.lastIndexOf('/') + 1);
           if (last.indexOf('.') === -1) {
             // GitHub Pages answers /support with 301 -> /support/; keep that behavior.
-            return redirect((host ? 'https://' + host : '') + uri + '/' + qs(req.querystring));
+            var origin = (host === 'valleyside.dev' || host.endsWith('.cloudfront.net')) ? 'https://' + host : 'https://valleyside.dev';
+            return redirect(origin + uri + '/' + qs(req.querystring));
           }
           return req;
         }
@@ -242,7 +243,7 @@ Resources:
     Type: AWS::Budgets::Budget
     Properties:
       Budget:
-        BudgetName: valleyside-web-monthly
+        BudgetName: valleyside-web-monthly-usd  # renamed 2026-11-28: changing alerts replaces the budget
         BudgetType: COST
         TimeUnit: MONTHLY
         BudgetLimit:
@@ -253,6 +254,14 @@ Resources:
             NotificationType: ACTUAL
             ComparisonOperator: GREATER_THAN
             Threshold: 80
+            ThresholdType: PERCENTAGE
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref BudgetEmail
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            Threshold: 100
             ThresholdType: PERCENTAGE
           Subscribers:
             - SubscriptionType: EMAIL
@@ -304,11 +313,11 @@ Resources:
                 Resource: !GetAtt SiteBucket.Arn
               - Sid: WriteObjects
                 Effect: Allow
-                Action: [s3:GetObject, s3:PutObject, s3:DeleteObject]
+                Action: [s3:PutObject, s3:DeleteObject]
                 Resource: !Sub "${SiteBucket.Arn}/*"
               - Sid: Invalidate
                 Effect: Allow
-                Action: [cloudfront:CreateInvalidation, cloudfront:GetInvalidation]
+                Action: cloudfront:CreateInvalidation
                 Resource: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribution}"
 
 Outputs:

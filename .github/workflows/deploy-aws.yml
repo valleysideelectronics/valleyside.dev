@@ -48,6 +48,7 @@ jobs:
         with:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
+          mask-aws-account-id: true  # public repo: keep the account id out of the logs
 
       - name: Sync to S3
         env:
@@ -59,25 +60,25 @@ jobs:
           # photos get 30 days, css/svg/ico/manifest get 1 day, HTML always revalidates
           # (and the CloudFront invalidation below refreshes the edge).
           # Pass 1: fonts, photos and PNGs (30 days).
-          aws s3 sync _site "$S3" \
+          aws s3 sync _site "$S3" --only-show-errors \
             --exclude "*.html" --exclude "*.css" --exclude "*.webmanifest" \
             --exclude "*.svg" --exclude "*.ico" \
             --cache-control "public, max-age=2592000"
           # Pass 2: small assets that can change in place: 1 day, explicit content types.
-          aws s3 sync _site "$S3" --exclude "*" --include "*.css" \
+          aws s3 sync _site "$S3" --only-show-errors --exclude "*" --include "*.css" \
             --content-type "text/css; charset=utf-8" \
             --cache-control "public, max-age=86400"
-          aws s3 sync _site "$S3" --exclude "*" --include "*.svg" \
+          aws s3 sync _site "$S3" --only-show-errors --exclude "*" --include "*.svg" \
             --content-type "image/svg+xml" \
             --cache-control "public, max-age=86400"
-          aws s3 sync _site "$S3" --exclude "*" --include "*.ico" \
+          aws s3 sync _site "$S3" --only-show-errors --exclude "*" --include "*.ico" \
             --content-type "image/vnd.microsoft.icon" \
             --cache-control "public, max-age=86400"
-          aws s3 sync _site "$S3" --exclude "*" --include "*.webmanifest" \
+          aws s3 sync _site "$S3" --only-show-errors --exclude "*" --include "*.webmanifest" \
             --content-type "application/manifest+json; charset=utf-8" \
             --cache-control "public, max-age=86400"
           # Pass 3: HTML always revalidates.
-          aws s3 sync _site "$S3" --exclude "*" --include "*.html" \
+          aws s3 sync _site "$S3" --only-show-errors --exclude "*" --include "*.html" \
             --content-type "text/html; charset=utf-8" \
             --cache-control "no-cache"
           # Pass 4: delete anything in the bucket that is no longer in the site.
@@ -86,7 +87,7 @@ jobs:
           aws s3api list-objects-v2 --bucket "$BUCKET" --query 'Contents[].Key' --output json \
             | jq -r '.[]?' | sort > remote.txt
           comm -13 local.txt remote.txt | while IFS= read -r key; do
-            [ -n "$key" ] && aws s3 rm "${S3}/${key}"
+            [ -n "$key" ] && aws s3 rm --only-show-errors "${S3}/${key}"
           done
 
       - name: Invalidate CloudFront
