@@ -57,6 +57,21 @@ def clean(html):
     return html
 
 
+def city_only(html):
+    """Web/PDF copy for the unlisted link: street lines become city, state and ZIP, and client email
+    addresses are dropped (support@valleyside.dev stays). Terms, parties, prices and signatures are unchanged."""
+    html, n_addr = re.subn(r'\b\d+ [A-Za-z0-9 .]+?, ([A-Za-z .]+, [A-Z]{2} \d{5})\b', r'\1', html)
+    html, n_mail = re.subn(r' · [A-Za-z0-9._%+-]+@(?!valleyside\.dev\b)[A-Za-z0-9.-]+\.[a-z]{2,}', '', html)
+    text = re.sub(r'<style.*?</style>|<svg.*?</svg>|<[^>]+>', ' ', html, flags=re.S)
+    if re.search(r'\b\d+ [A-Z][A-Za-z ]+ (Rd|Road|St|Street|Ave|Avenue|Dr|Drive|Ln|Lane|Hwy|Pike|Blvd)\b', text):
+        sys.exit('a street address is left')
+    left = [m for m in re.findall(r'[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}', text) if not m.endswith('@valleyside.dev')]
+    if left:
+        sys.exit(f'non-Valleyside email left: {left}')
+    print(f'city-only: {n_addr} street lines, {n_mail} client emails removed', file=sys.stderr)
+    return html
+
+
 def split_fonts(html):
     fonts = {}
     def repl(m):
@@ -75,6 +90,8 @@ def main():
     ap.add_argument('--record-dir', required=True)
     ap.add_argument('--token', help='reuse an existing token (republish); default: new random token')
     ap.add_argument('--dry-run', action='store_true', help='build the copies, upload nothing')
+    ap.add_argument('--city-only', action='store_true',
+                    help='show city/state/ZIP instead of street addresses and drop client emails (web copy + PDF)')
     a = ap.parse_args()
 
     src = Path(a.html)
@@ -82,6 +99,8 @@ def main():
     if not re.fullmatch(r'[A-Za-z0-9_-]{24,}', token):
         sys.exit('token must be 24+ url-safe characters')
     printable = clean(src.read_text(encoding='utf-8'))
+    if a.city_only:
+        printable = city_only(printable)
     web, fonts = split_fonts(printable)
 
     work = Path(tempfile.mkdtemp(prefix='agreement-'))
@@ -115,7 +134,9 @@ def main():
     (rec / f'{stem} - unlisted web link.txt').write_text(
         f'Published {src.name}\nWeb copy: {url}\nPDF:      {url}agreement.pdf\n'
         'Unlisted: noindex, robots.txt Disallow: /a/, not linked anywhere. Anyone with the link can open it.\n'
-        f'Republish the same link: python infra/publish-agreement.py --html "<new html>" --record-dir "<folder>" --token {token}\n',
+        + ('City-only copy: street addresses and client emails are not shown at this link (the full-address PDF stays in this folder).\n' if a.city_only else '')
+        + f'Republish the same link: python infra/publish-agreement.py --html "<new html>" --record-dir "<folder>" --token {token}'
+        + (' --city-only' if a.city_only else '') + '\n',
         encoding='utf-8')
     print(json.dumps({'url': url, 'pdf': url + 'agreement.pdf', 'fonts': list(fonts)}))
 
