@@ -38,6 +38,8 @@ done <<'EOF'
 /lake-cumberland/privacy/|lake-cumberland/privacy/index.html|text/html; charset=utf-8
 /lake-cumberland/terms/|lake-cumberland/terms/index.html|text/html; charset=utf-8
 /support/|support/index.html|text/html; charset=utf-8
+/terms/|terms/index.html|text/html; charset=utf-8
+/robots.txt|robots.txt|text/plain; charset=utf-8
 /privacy/|privacy/index.html|text/html; charset=utf-8
 /privacy/index.html|privacy/index.html|text/html; charset=utf-8
 /404.html|404.html|text/html; charset=utf-8

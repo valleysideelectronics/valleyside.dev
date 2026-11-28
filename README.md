@@ -37,6 +37,12 @@ The site moves from GitHub Pages to AWS: a private S3 bucket behind CloudFront i
   AWS, so a rollback after that date means an HTTPS gap until GitHub issues a new one (usually under an hour).
   A bad deploy on AWS can also be undone by restoring the previous object versions (the bucket is versioned; old versions
   are kept 90 days) and invalidating `/*`.
+- **Unlisted client agreements** live at `/a/<random token>/` (`index.html` + `agreement.pdf`), for the "I agree"
+  link at Stripe checkout. They are **never committed here** (this repo is public): `infra/publish-agreement.py` builds
+  the web copy from the agreement in the LLC records folder (internal notes and "Draft" removed, `noindex`), prints its
+  PDF, uploads both to the bucket and saves the published copies and the link next to the agreement. The deploy
+  workflow leaves `a/` alone, `robots.txt` disallows `/a/`, and nothing on the site links there. Anyone with a link can
+  open it. `/terms/` is the account-level terms page Stripe asks for.
 - **Cost:** a $5/month AWS budget emails the business address at 80% actual and 100% forecast.
 
 © 2026 Valleyside Electronics LLC. All rights reserved.
